@@ -1,0 +1,18 @@
+id: demo
+name: Demo nginx
+repo: example/demo
+dependsOn: []
+environments:
+  pro:
+    project: demo-pro
+    dir: .
+    files: [compose.yaml]
+    envFile: .env.pro
+    autostart: false
+    capabilities: [pause]
+    images:
+      - repo: docker.io/library/nginx
+        variable: DEMO_IMAGE
+    health:
+      services: [web]
+      timeoutSeconds: 60

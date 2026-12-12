@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# /usr/local/sbin/platform-refresh-images -- `docker compose pull` seguro (SOLO descarga).
+# - No hace up/restart/recreate: los contenedores en marcha no se tocan. Las imagenes nuevas se aplican
+#   con un release controlado (executor) o `platform-up start`.
+# - Un fallo en un proyecto no impide descargar los demas; el codigo de salida es 1 si alguno falla.
+# - Una sola instancia a la vez (flock). Mismas rutas/variables que platform-up.sh (/etc/platform/platform.env).
+set -uo pipefail
+
+ENV_FILE="${PLATFORM_ENV_FILE:-/etc/platform/platform.env}"
+[[ -r "$ENV_FILE" ]] || { echo "no se puede leer $ENV_FILE" >&2; exit 1; }
+set -a
+# shellcheck disable=SC1090
+. "$ENV_FILE"
+set +a
+ROOT="${PLATFORM_ROOT:-/srv/platform}"
+
+exec 9>/run/platform-refresh-images.lock
+flock -n 9 || { echo "ya hay un refresh en curso" >&2; exit 0; }
+
+fail=0
+run() { # etiqueta args...
+  local label="$1"; shift
+  echo "[refresh-images] $label"
+  docker compose "$@" pull --quiet --ignore-buildable || { echo "[refresh-images] FALLO: $label" >&2; fail=1; }
+}
+
+for dir in monitoring edge; do
+  [[ -f "$ROOT/platform/$dir/compose.yaml" ]] || continue
+  run "platform/$dir" --project-directory "$ROOT/platform/$dir" -f "$ROOT/platform/$dir/compose.yaml" --env-file "$ENV_FILE"
+done
+
+for entry in ${PRO_APPS:-}; do
+  dir="${entry%%:*}"; proj="${entry##*:}"
+  [[ -f "$ROOT/apps/$dir/compose.yaml" ]] || continue
+  env_file="$ROOT/apps/$dir/.env.pro"
+  [[ -r "/srv/secrets/pro/$dir/.env" ]] && env_file="/srv/secrets/pro/$dir/.env"
+  args=(-p "$proj" --project-directory "$ROOT/apps/$dir" -f "$ROOT/apps/$dir/compose.yaml")
+  [[ -r "$env_file" ]] && args+=(--env-file "$env_file")
+  run "apps/$dir ($proj)" "${args[@]}"
+done
+
+exit "$fail"

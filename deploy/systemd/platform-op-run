@@ -1,0 +1,13 @@
+#!/bin/sh
+# /usr/local/sbin/platform-op-run <op> -- lista cerrada de operaciones del host.
+# Ajusta las rutas de backup/refresh a tu instalaci?n.
+set -eu
+case "${1:-}" in
+  docker-prune)   exec docker system prune -f --filter until=168h ;;
+  refresh-images) exec systemctl start --no-block platform-refresh-images.service ;;
+  run-backup)     exec systemctl start --no-block platform-backup.service ;;
+  restore-test)   exec systemctl start --no-block platform-restore-test.service ;;
+  reboot)         exec systemctl reboot ;;
+  shutdown)       exec systemctl poweroff ;;
+  *) echo "operaci?n no permitida: ${1:-}" >&2; exit 2 ;;
+esac

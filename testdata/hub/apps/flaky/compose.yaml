@@ -1,0 +1,9 @@
+# El healthcheck falla SOLO con nginx 1.24 (imagen "mala" del smoke test); con nginx:alpine actual pasa.
+services:
+  web:
+    image: ${FLAKY_IMAGE:-nginx:alpine}
+    healthcheck:
+      test: ["CMD-SHELL", "nginx -v 2>&1 | grep -qv 'nginx/1.24'"]
+      interval: 1s
+      timeout: 2s
+      retries: 3

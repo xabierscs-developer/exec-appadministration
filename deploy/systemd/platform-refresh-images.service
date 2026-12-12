@@ -1,0 +1,17 @@
+[Unit]
+Description=Descarga (solo pull) de las imagenes de plataforma y apps PRO; no recrea contenedores
+# Lo lanza platform-op-run refresh-images. Aplicar las imagenes nuevas es un release/up aparte.
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+ConditionFileIsExecutable=/usr/local/sbin/platform-refresh-images
+ConditionPathExists=/etc/platform/platform.env
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/platform-refresh-images
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h
+PrivateTmp=yes
+NoNewPrivileges=yes

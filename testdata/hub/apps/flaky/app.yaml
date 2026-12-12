@@ -1,0 +1,18 @@
+id: flaky
+name: Flaky nginx (smoke test de rollback)
+repo: example/flaky
+dependsOn: []
+environments:
+  pro:
+    project: flaky-pro
+    dir: .
+    files: [compose.yaml]
+    envFile: .env.pro
+    autostart: false
+    capabilities: []
+    images:
+      - repo: docker.io/library/nginx
+        variable: FLAKY_IMAGE
+    health:
+      services: [web]
+      timeoutSeconds: 40

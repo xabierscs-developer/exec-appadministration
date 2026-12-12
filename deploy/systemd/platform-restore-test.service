@@ -1,0 +1,14 @@
+[Unit]
+Description=Prueba de restauracion en entorno PRE temporal
+# Lo lanza platform-op-run restore-test y platform-restore-test.timer.
+# Mismo contenido que app-hub/platform/backup/systemd/platform-restore-test.service.
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/platform/restic.env
+
+[Service]
+Type=oneshot
+ExecStart=/srv/platform/platform/backup/restore-test.sh
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=2h

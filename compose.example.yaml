@@ -1,0 +1,57 @@
+# Ejemplo de despliegue del executor en el host Debian.
+# El hub se monta en la MISMA ruta absoluta que en el host: los bind mounts relativos de los
+# compose de app-hub se resuelven en el executor pero los crea el daemon del host.
+services:
+  executor:
+    image: ghcr.io/xabierscs-developer/exec-appadministration:latest
+    container_name: executor
+    restart: unless-stopped
+    user: "10001:10001"
+    group_add:
+      - "${DOCKER_GID:-999}"        # GID del grupo docker del host (getent group docker)
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    mem_limit: 64m
+    environment:
+      EXECUTOR_ADDR: ":8091"
+      EXECUTOR_TOKEN_FILE: /run/secrets/executor_token
+      EXECUTOR_REGISTRY_CREDENTIALS_FILE: /run/secrets/ghcr_readonly   # contenido: usuario:token (read:packages)
+      EXECUTOR_HUB_ROOT: /srv/app-hub
+      EXECUTOR_STATE_DIR: /var/lib/executor
+      EXECUTOR_HOST_OPS_DIR: /run/platform-ops
+      EXECUTOR_HWMON_DIR: /sys/class/hwmon
+      EXECUTOR_AUTOSTART: "false"
+      EXECUTOR_SECRETS_DIR: /srv/secrets   # .env de apps (<dir>/<env>/<app>/.env); debe estar montado igual
+    secrets: [executor_token, ghcr_readonly]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8091/healthz"]   # /healthz no requiere auth
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock        # SOLO este servicio lo monta
+      - /srv/app-hub:/srv/app-hub:ro
+      - /srv/secrets:/srv/secrets:ro
+      - executor-state:/var/lib/executor
+      - /run/platform-ops:/run/platform-ops
+      - /sys/class/hwmon:/sys/class/hwmon:ro
+      - /proc/uptime:/proc/uptime:ro
+    networks: [internal]
+    # Sin "ports:": solo accesible desde la red interna (la API Java se une a ella).
+
+secrets:
+  executor_token:
+    file: ./secrets/executor_token
+  ghcr_readonly:
+    file: ./secrets/ghcr_readonly
+
+volumes:
+  executor-state:
+
+networks:
+  internal:
+    name: platform-internal
+    internal: false   # el executor necesita salida para hacer pull; no publica puertos

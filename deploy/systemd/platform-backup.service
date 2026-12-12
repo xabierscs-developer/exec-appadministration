@@ -1,0 +1,14 @@
+[Unit]
+Description=Backup de PRO (volcados + restic)
+# Lo lanza platform-op-run run-backup (systemctl start --no-block) y platform-backup.timer.
+# Mismo contenido que app-hub/platform/backup/systemd/platform-backup.service (bootstrap.sh lo instala tambien).
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/platform/restic.env
+
+[Service]
+Type=oneshot
+ExecStart=/srv/platform/platform/backup/backup.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=4h

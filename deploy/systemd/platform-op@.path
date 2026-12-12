@@ -1,0 +1,11 @@
+[Unit]
+Description=Operación de plataforma solicitada por el executor (%i)
+# Se activa al aparecer /run/platform-ops/<op>. Un .path template: platform-op@docker-prune.path, etc.
+
+[Path]
+PathExists=/run/platform-ops/%i
+MakeDirectory=no
+Unit=platform-op@%i.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Ejecuta la operación predefinida de plataforma %i
+# Solo estas instancias existen; cualquier otro %i es rechazado por el script.
+
+[Service]
+Type=oneshot
+# Consumir la señal primero evita bucles del .path unit. El contenido (requestId) se registra.
+ExecStartPre=/bin/sh -c 'cat /run/platform-ops/%i | systemd-cat -t platform-op -p info; rm -f /run/platform-ops/%i'
+ExecStart=/usr/local/sbin/platform-op-run %i
+TimeoutStartSec=3600

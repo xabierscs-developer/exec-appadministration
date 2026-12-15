@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.23-alpine AS build
+FROM golang:1.25-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -14,8 +14,8 @@ RUN apk add --no-cache gcc musl-dev \
 FROM build AS compile
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/executor ./cmd/executor
 
-FROM alpine:3.20
-RUN apk add --no-cache docker-cli docker-cli-compose ca-certificates \
+FROM alpine:3.22
+RUN apk upgrade --no-cache && apk add --no-cache docker-cli docker-cli-compose ca-certificates \
  && addgroup -S -g 10001 executor && adduser -S -u 10001 -G executor executor \
  && mkdir -p /var/lib/executor /tmp/docker-config && chown executor:executor /var/lib/executor
 COPY --from=compile /out/executor /usr/local/bin/executor

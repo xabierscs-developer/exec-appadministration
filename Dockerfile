@@ -14,7 +14,7 @@ RUN apk add --no-cache gcc musl-dev \
 FROM build AS compile
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/executor ./cmd/executor
 
-FROM alpine:3.22
+FROM alpine:3.24
 RUN apk upgrade --no-cache && apk add --no-cache docker-cli docker-cli-compose ca-certificates \
  && addgroup -S -g 10001 executor && adduser -S -u 10001 -G executor executor \
  && mkdir -p /var/lib/executor /tmp/docker-config && chown executor:executor /var/lib/executor
